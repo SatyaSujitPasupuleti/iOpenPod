@@ -1,6 +1,8 @@
 <!-- markdownlint-disable MD033 -->
 # iOpenPod: iPod Manager and iTunes replacement
 
+**Fork additions** · [Customize desktop colors and connect an MCP agent](docs/adr/0301-desktop-agent.md)
+
 <p align="center"><strong>
 iOpenPod
 </strong></p>

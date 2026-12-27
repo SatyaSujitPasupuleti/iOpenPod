@@ -745,3 +745,32 @@ def _first_available(
         ),
         fallback,
     )
+
+
+_BUILTINS = _THEME_TOKENS.copy()
+
+
+def load_palettes(data: bytes) -> None:
+    """Validate a complete override document before replacing any palettes."""
+    import json
+    import re
+    from dataclasses import fields, replace
+
+    document = json.loads(data)
+    if not isinstance(document, dict):
+        raise ValueError("Expected a theme object")
+    roles = {field.name for field in fields(ThemeTokens)}
+    palettes = _BUILTINS.copy()
+    for name, colors in document.items():
+        theme: Theme = LightTheme(name) if name in LightTheme else DarkTheme(name)
+        if not isinstance(colors, dict):
+            raise ValueError(f"Expected colors for {name}")
+        for role, color in colors.items():
+            if (
+                role not in roles
+                or not isinstance(color, str)
+                or not re.fullmatch(r"#[0-9a-fA-F]{6}", color)
+            ):
+                raise ValueError(f"Invalid color or role for {name}: {role}")
+        palettes[theme] = replace(_BUILTINS[theme], **colors)
+    _THEME_TOKENS.update(palettes)

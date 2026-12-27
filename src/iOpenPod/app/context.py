@@ -1,6 +1,7 @@
 """Application dependency composition."""
 
 import logging
+import os
 from dataclasses import dataclass, field
 
 from PySide6.QtWidgets import QApplication
@@ -59,8 +60,10 @@ from iOpenPod.app.updates.windows import has_package_identity
 from iOpenPod.GUI.presentation.genius_mix_artwork import render_mix_cover
 from iOpenPod.GUI.presentation.i18n.manager import I18nManager
 from iOpenPod.GUI.presentation.theme.manager import ThemeManager
+from iOpenPod.GUI.presentation.theme.tokens import load_palettes
 from iPodDB.library import MediaKind
 from storage import Storage
+from storage.errors import StorageOperationError
 from storage.host_files import application_config_file
 from storage.media_processing import MediaToolFinder
 from storage.platform.native import native_platform_adapter
@@ -198,6 +201,14 @@ class AppContext:
             application,
         )
         media_tools = ConfiguredMediaTools(settings)
+        try:
+            data = storage.host_config_file("iOpenPod", "themes.json").read_bytes(
+                max_bytes=65536
+            )
+            load_palettes(data if data is not None else b"{}")
+        except (ValueError, OSError, StorageOperationError, RecursionError):
+            logging.getLogger(__name__).exception("Ignoring invalid themes.json")
+            load_palettes(b"{}")
         theme_manager = ThemeManager(application, settings, application)
         i18n_manager = I18nManager(application, settings, parent=application)
         track_model = TrackTableModel(application)
@@ -332,7 +343,7 @@ class AppContext:
         bootloader, firmware = create_firmware_controllers(
             storage, device_controller, device_coordinator, application
         )
-        return cls(
+        context = cls(
             stream_preferences=MediaStreamPreferences(
                 storage.host_config_file("iOpenPod", "media-stream-selections.json")
             ),
@@ -365,6 +376,12 @@ class AppContext:
             bootloader_controller=bootloader,
             shared_firmware_controller=firmware,
         )
+
+        if os.environ.get("IOPENPOD_MCP") == "1":
+            from iOpenPod.app.agent import AgentServer
+
+            AgentServer(context, application)
+        return context
 
     def shutdown(self) -> None:
         """Flush persistent state and remove installed translators."""
