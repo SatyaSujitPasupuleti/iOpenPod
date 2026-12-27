@@ -70,3 +70,36 @@ enabled. Track metadata can reach the connected agent. There is no shell tool,
 network listener, Sync or device editing command. Quit and relaunch without
 the environment variable to disable access. Only one desktop instance can
 serve commands at a time.
+
+## Edit the loaded Library
+
+The same configuration now exposes draft editing. Restart the desktop and
+MCP client after upgrading. While enabled, other processes running as your
+user can also change the draft. Review all pending changes in iOpenPod before
+saving or syncing. The agent cannot commit a draft to the device.
+
+Try “Create a Road Trip playlist with my highest-rated jazz tracks, skip
+duplicates, then show me the track count.” Or “Change the genre of every
+track on this album to Ambient and leave the rest of the metadata alone.”
+
+| Tool | Behavior |
+| --- | --- |
+| `library_tracks` | Browse or search tracks with tags and ratings |
+| `list_playlists` | Find playlist IDs and editable flags |
+| `playlist_entries` | Inspect exact occurrences of tracks |
+| `edit_tracks` | Apply shared tags or a 0–100 rating to up to 200 tracks |
+| `create_playlist` | Start a regular playlist, optionally with tracks |
+| `rename_playlist` | Rename a regular playlist |
+| `append_tracks` | Add up to 200 tracks, preserving duplicates |
+| `edit_playlist_entries` | Move up, move down or remove up to 100 occurrences |
+| `remove_playlist` | Stage removal by ID and exact name, keeping tracks |
+| `remove_library_tracks` | Stage deletion of up to 200 tracks and all their occurrences with explicit confirmation |
+
+Use the three read tools above for IDs and a revision. Follow `next_offset`
+until null. Playlist IDs are strings to preserve large integers. Pass the
+revision to each edit and use the returned revision for the next one. If the
+Library changes during paging, after a timeout or on a stale revision error,
+read again and verify the selection before proceeding. Never blindly retry an
+append. Multiple calls are separate draft edits. Earlier successful changes
+remain if a later call fails. Library edits share the desktop save lock and
+validation rules. No filesystem paths or arbitrary commands are accepted.

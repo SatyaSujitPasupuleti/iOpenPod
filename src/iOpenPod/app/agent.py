@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QObject, QTimer
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
+from iOpenPod.app.agent_library import library_command
 from iOpenPod.app.core.settings.definitions import AppearanceMode, DarkTheme, LightTheme
 
 if TYPE_CHECKING:
@@ -88,7 +89,7 @@ class AgentServer(QLocalServer):
         socket = self.nextPendingConnection()
         if socket is None:
             return
-        socket.setReadBufferSize(8192)
+        socket.setReadBufferSize(65536)
         socket.disconnected.connect(socket.deleteLater)
         timer = QTimer(socket)
         timer.setSingleShot(True)
@@ -106,10 +107,17 @@ class AgentServer(QLocalServer):
             if (
                 not isinstance(request, list)
                 or len(request) != 2
-                or not all(isinstance(item, str) for item in request)
+                or not isinstance(request[0], str)
+                or not isinstance(request[1], (str, dict))
             ):
                 raise ValueError("Expected command and value")
-            response = {"result": dispatch(self.app, request[0], request[1])}
+            command, value = request
+            result = (
+                library_command(self.app.library_workspace, command, value)
+                if isinstance(value, dict)
+                else dispatch(self.app, command, value)
+            )
+            response = {"result": result}
         except ValueError as exc:
             response = {"error": str(exc)}
         except Exception:
